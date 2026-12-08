@@ -5,8 +5,14 @@ DEFAULTS = {
     "max_per_transaction": (500000, "Plafond par transaction (FCFA)"),
     "max_per_day": (1000000, "Plafond par jour et par compte (FCFA)"),
     "max_balance": (5000000, "Solde maximum du portefeuille (FCFA)"),
-    "fee_transfer": (250, "Frais de transfert (FCFA)"),
-    "fee_withdrawal": (300, "Frais de retrait (FCFA)"),
+    "fee_transfer_per_thousand": (
+        3,
+        "Tarif de transfert par 1 000 FCFA, avant remise de 2 %",
+    ),
+    "fee_withdrawal_per_thousand": (
+        10,
+        "Tarif de retrait par 1 000 FCFA, avant remise de 2 %",
+    ),
     "fee_recharge": (0, "Frais de recharge (FCFA)"),
     "pin_max_attempts": (3, "Essais de PIN avant verrouillage"),
     "pin_lock_minutes": (15, "Durée du verrouillage (minutes)"),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../config/app_config.dart';
 import '../theme/app_colors.dart';
+import 'page_back_button.dart';
 
 /// Marque (logo + nom) affichée en tête des écrans d'authentification.
 class BrandHeader extends StatelessWidget {
@@ -51,7 +52,7 @@ class AuthLayout extends StatelessWidget {
     required this.title,
     required this.children,
     this.subtitle,
-    this.showBack = false,
+    this.showBack = true,
   });
 
   final String title;
@@ -62,7 +63,11 @@ class AuthLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: showBack ? AppBar() : null,
+      appBar: showBack
+          ? AppBar(
+              leading: const PageBackButton(fallbackLocation: '/welcome'),
+            )
+          : null,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -75,32 +80,58 @@ class AuthLayout extends StatelessWidget {
                 children: <Widget>[
                   if (!showBack) ...<Widget>[
                     const BrandHeader(),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 24),
                   ],
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(color: AppColors.line),
+                      boxShadow: <BoxShadow>[
+                        BoxShadow(
+                          color: AppColors.forest.withOpacity(0.05),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
+                        ),
+                      ],
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: <Widget>[
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              title,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .headlineSmall
+                                  ?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.ink,
+                                  ),
+                            ),
+                          ),
+                          if (subtitle != null) ...<Widget>[
+                            const SizedBox(height: 8),
+                            Text(
+                              subtitle!,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
+                                    color: AppColors.mist,
+                                    height: 1.5,
+                                  ),
+                            ),
+                          ],
+                          const SizedBox(height: 24),
+                          ...children,
+                        ],
                       ),
                     ),
                   ),
-                  if (subtitle != null) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      subtitle!,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: AppColors.mist,
-                        height: 1.4,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  ...children,
                 ],
               ),
             ),

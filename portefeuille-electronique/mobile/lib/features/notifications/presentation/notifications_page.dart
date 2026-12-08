@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/page_back_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/notification_item.dart';
 import 'notifications_controller.dart';
@@ -22,6 +23,7 @@ class NotificationsPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
+        leading: const PageBackButton(fallbackLocation: '/home'),
         title: const Text('Notifications'),
         actions: <Widget>[
           if (hasUnread)

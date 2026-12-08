@@ -30,7 +30,6 @@ import '../../features/transactions/presentation/transfer_page.dart';
 import '../../features/transactions/presentation/withdraw_page.dart';
 import '../../features/wallet/presentation/home_page.dart';
 import '../../features/wallet/presentation/receive_page.dart';
-import '../storage/app_prefs.dart';
 import '../widgets/main_shell.dart';
 
 final _rootKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -50,10 +49,6 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.listen<AuthState>(authControllerProvider, (previous, next) {
     refresh.value++;
   });
-  ref.listen<OnboardingStatus>(onboardingProvider, (previous, next) {
-    refresh.value++;
-  });
-
   final router = GoRouter(
     navigatorKey: _rootKey,
     initialLocation: '/splash',
@@ -61,21 +56,15 @@ final routerProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
       final status = auth.status;
-      final onboarding = ref.read(onboardingProvider);
       final location = state.matchedLocation;
 
       switch (status) {
         case AuthStatus.unknown:
           return location == '/splash' ? null : '/splash';
         case AuthStatus.unauthenticated:
-          if (onboarding == OnboardingStatus.unknown) {
-            return location == '/splash' ? null : '/splash';
-          }
-          if (onboarding == OnboardingStatus.notSeen) {
-            return location == '/welcome' ? null : '/welcome';
-          }
-          if (location == '/welcome') return '/login';
-          return _publicRoutes.contains(location) ? null : '/login';
+          if (location == '/splash') return '/welcome';
+          if (location == '/welcome') return null;
+          return _publicRoutes.contains(location) ? null : '/welcome';
         case AuthStatus.authenticated:
           if (_publicRoutes.contains(location) ||
               location == '/splash' ||

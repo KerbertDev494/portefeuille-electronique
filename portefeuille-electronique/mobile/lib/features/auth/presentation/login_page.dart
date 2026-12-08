@@ -63,6 +63,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return AuthLayout(
+      showBack: true,
       title: 'Connexion',
       subtitle:
           'Saisissez votre e-mail ou numéro de téléphone et votre mot de passe. '

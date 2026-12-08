@@ -31,10 +31,10 @@ class TransactionTests(CacheClearMixin, TestCase):
     def test_transfer_debits_fee_and_credits_recipient(self):
         r = self.transfer(20000)
         self.assertEqual(r.status_code, 201, r.content)
-        self.assertEqual(bal(self.a), Decimal("79750"))  # 100000 - 20000 - 250
+        self.assertEqual(bal(self.a), Decimal("79941"))  # 100000 - 20000 - 59
         self.assertEqual(bal(self.b), Decimal("20000"))
         d = r.json()
-        self.assertEqual((d["direction"], d["status"], d["fee"]), ("out", "success", "250.00"))
+        self.assertEqual((d["direction"], d["status"], d["fee"]), ("out", "success", "59.00"))
         self.assertTrue(d["reference"].startswith("PE-"))
 
     def test_rg4_insufficient_funds_including_fee(self):
@@ -72,7 +72,7 @@ class TransactionTests(CacheClearMixin, TestCase):
         r1, r2 = self.transfer(10000, headers=h), self.transfer(10000, headers=h)
         self.assertEqual((r1.status_code, r2.status_code), (201, 200))
         self.assertEqual(r1.json()["id"], r2.json()["id"])
-        self.assertEqual(bal(self.a), Decimal("89750"))  # un seul débit
+        self.assertEqual(bal(self.a), Decimal("89971"))  # un seul débit
 
     def test_missing_idempotency_key_rejected(self):
         r = self.ca.post(B + "transactions/transfer", {"recipient": "b@x.example", "amount": 100, "pin": PIN}, format="json")
@@ -92,7 +92,7 @@ class TransactionTests(CacheClearMixin, TestCase):
         r = self.ca.post(B + "transactions/withdraw", {"amount": 30000, "method": "mtn_momo", "phone": "650987654", "pin": PIN}, format="json", **key())
         self.assertEqual(r.status_code, 201, r.content)
         self.assertEqual(r.json()["status"], "pending")
-        self.assertEqual(bal(self.a), Decimal("69700"))  # 100000 - 30000 - 300
+        self.assertEqual(bal(self.a), Decimal("69706"))  # 100000 - 30000 - 294
         admin = make_user("admin@x.example", "Admin", role="admin")
         res = client_for(admin).post(B + f"admin/transactions/{r.json()['id']}/reject")
         self.assertEqual(res.status_code, 200, res.content)
@@ -121,8 +121,24 @@ class TransactionTests(CacheClearMixin, TestCase):
         self.assertEqual(client_for(other).get(B + f"transactions/{tx['id']}").status_code, 404)
 
     def test_quote_shows_fees_rg11(self):
-        r = self.ca.get(B + "transactions/quote?type=transfer&amount=5000").json()
-        self.assertEqual((r["fee"], r["total"]), ("250.00", "5250.00"))
+        transfer = self.ca.get(
+            B + "transactions/quote?type=transfer&amount=1000"
+        ).json()
+        self.assertEqual((transfer["fee"], transfer["total"]), ("3.00", "1003.00"))
+
+        withdrawal = self.ca.get(
+            B + "transactions/quote?type=withdrawal&amount=1000"
+        ).json()
+        self.assertEqual((withdrawal["fee"], withdrawal["total"]), ("10.00", "1010.00"))
+
+        larger_transfer = self.ca.get(
+            B + "transactions/quote?type=transfer&amount=2000"
+        ).json()
+        larger_withdrawal = self.ca.get(
+            B + "transactions/quote?type=withdrawal&amount=2000"
+        ).json()
+        self.assertEqual(larger_transfer["fee"], "6.00")
+        self.assertEqual(larger_withdrawal["fee"], "20.00")
 
     def test_notifications_created_for_both_parties(self):
         self.transfer(1000)
@@ -152,9 +168,18 @@ class TransactionTests(CacheClearMixin, TestCase):
         self.assertEqual(c.post(B + f"admin/users/{self.b.pk}/block").json()["status"], "blocked")
         self.assertEqual(self.transfer(1000).json()["code"], "recipient_not_found")
         self.assertEqual(c.post(B + f"admin/users/{self.b.pk}/unblock").json()["status"], "active")
-        r = c.put(B + "admin/settings", {"fee_transfer": 300}, format="json")
+        r = c.put(
+            B + "admin/settings",
+            {"fee_transfer_per_thousand": 7},
+            format="json",
+        )
         self.assertEqual(r.status_code, 200, r.content)
-        self.assertEqual(client_for(self.a).get(B + "transactions/quote?type=transfer&amount=1000").json()["fee"], "300.00")
+        self.assertEqual(
+            client_for(self.a)
+            .get(B + "transactions/quote?type=transfer&amount=1000")
+            .json()["fee"],
+            "7.00",
+        )
         actions = {l["action"] for l in c.get(B + "admin/audit-logs").json()["results"]}
         self.assertTrue({"account_blocked", "account_unblocked", "setting_changed"} <= actions)
         self.assertEqual(c.put(B + "admin/settings", {"inconnu": 1}, format="json").status_code, 400)

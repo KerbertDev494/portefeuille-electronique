@@ -32,14 +32,14 @@ Parcours : inscription → code de vérification → création du PIN (active le
 - `PATCH me` `{full_name}` → user
 - `POST me/change-password` `{old_password, new_password}` → 204
 - `POST me/change-pin` `{old_pin, new_pin}` → 204
-- `GET me/limits` → `{per_transaction, per_day, used_today, max_balance, fees:{transfer, withdrawal, recharge}}`
+- `GET me/limits` → `{per_transaction, per_day, used_today, max_balance, fees:{transfer, withdrawal, recharge}}`; `fees.transfer` and `fees.withdrawal` are base FCFA rates per 1,000 FCFA, before the 2% discount. `fees.recharge` remains a fixed amount.
 
 ## Portefeuille (BF4)
 - `GET wallet` → `{balance, currency:"XAF", updated_at}`
 
 ## Transactions (BF5 à BF8)
 Toutes les routes qui déplacent de l'argent exigent le **PIN** dans le corps et l'en-tête **`Idempotency-Key: <uuid>`** (une même clé rejouée renvoie la même transaction, jamais un double débit).
-- `GET transactions/quote?type=transfer|withdrawal|recharge&amount=5000` → `{amount, fee, total}` (frais visibles avant confirmation, RG11)
+- `GET transactions/quote?type=transfer|withdrawal|recharge&amount=5000` → `{amount, fee, total}` (frais visibles avant confirmation, RG11). Transfert et retrait utilisent le tarif administrable par 1 000 FCFA, réduit de 2 %, arrondi au FCFA le plus proche (minimum 1 FCFA).
 - `POST transactions/recharge` `{amount, method: "orange_money"|"mtn_momo"|"card", pin}` → 201 transaction
 - `POST transactions/transfer` `{recipient, amount, pin}` → 201 transaction
 - `POST transactions/withdraw` `{amount, method: "orange_money"|"mtn_momo", phone, pin}` → 201 transaction (statut `pending` jusqu'à traitement par l'administrateur)

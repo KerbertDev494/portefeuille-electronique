@@ -9,6 +9,7 @@ import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../../core/widgets/app_card.dart';
 import '../../../core/widgets/app_text_field.dart';
+import '../../../core/widgets/page_back_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -70,7 +71,10 @@ class ProfilePage extends ConsumerWidget {
     final limits = ref.watch(limitsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: AppBar(
+        leading: const PageBackButton(fallbackLocation: '/home'),
+        title: const Text('Profil'),
+      ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -267,8 +271,8 @@ class _LimitsCard extends StatelessWidget {
       ('Plafond par jour', Formatters.fcfa(limits.perDay)),
       ('Utilisé aujourd\'hui', Formatters.fcfa(limits.usedToday)),
       ('Solde maximum', Formatters.fcfa(limits.maxBalance)),
-      ('Frais de transfert', _fee(limits.feeTransfer)),
-      ('Frais de retrait', _fee(limits.feeWithdrawal)),
+      ('Tarif transfert / 1 000 FCFA', _fee(limits.feeTransfer)),
+      ('Tarif retrait / 1 000 FCFA', _fee(limits.feeWithdrawal)),
       ('Frais de recharge', _fee(limits.feeRecharge)),
     ];
     return AppCard(
@@ -278,6 +282,13 @@ class _LimitsCard extends StatelessWidget {
           const Text(
             'Plafonds et frais',
             style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Une remise de 2 % est appliquée aux tarifs de transfert et de '
+            'retrait. Les frais sont arrondis au FCFA le plus proche '
+            '(minimum 1 FCFA).',
+            style: TextStyle(color: AppColors.mist, fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: 8),
           for (final r in rows)

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// Préférences locales non sensibles (drapeaux), persistées via
-/// flutter_secure_storage. Toute erreur de stockage est absorbée.
+/// Préférences locales non sensibles, persistées via flutter_secure_storage.
+/// Toute erreur de stockage est absorbée.
 class AppPrefs {
   AppPrefs([FlutterSecureStorage? storage])
       : _storage = storage ??
@@ -12,7 +12,6 @@ class AppPrefs {
 
   final FlutterSecureStorage _storage;
 
-  static const _onboardingKey = 'onboarding_seen';
   static const _balanceHiddenKey = 'balance_hidden';
 
   Future<bool> _readBool(String key) async {
@@ -33,10 +32,6 @@ class AppPrefs {
     }
   }
 
-  Future<bool> isOnboardingSeen() => _readBool(_onboardingKey);
-
-  Future<void> setOnboardingSeen() => _writeBool(_onboardingKey, true);
-
   Future<bool> isBalanceHidden() => _readBool(_balanceHiddenKey);
 
   Future<void> setBalanceHidden(bool value) =>
@@ -44,31 +39,3 @@ class AppPrefs {
 }
 
 final appPrefsProvider = Provider<AppPrefs>((ref) => AppPrefs());
-
-/// État du drapeau « bienvenue déjà vu ».
-enum OnboardingStatus { unknown, notSeen, seen }
-
-class OnboardingController extends Notifier<OnboardingStatus> {
-  @override
-  OnboardingStatus build() {
-    Future<void>.microtask(_load);
-    return OnboardingStatus.unknown;
-  }
-
-  Future<void> _load() async {
-    final seen = await ref.read(appPrefsProvider).isOnboardingSeen();
-    // Si l'écran a déjà été terminé entre-temps, on ne l'écrase pas.
-    if (state != OnboardingStatus.unknown) return;
-    state = seen ? OnboardingStatus.seen : OnboardingStatus.notSeen;
-  }
-
-  /// Marque l'accueil comme vu (le routeur redirige alors vers /login).
-  Future<void> complete() async {
-    state = OnboardingStatus.seen;
-    await ref.read(appPrefsProvider).setOnboardingSeen();
-  }
-}
-
-final onboardingProvider =
-    NotifierProvider<OnboardingController, OnboardingStatus>(
-        OnboardingController.new);

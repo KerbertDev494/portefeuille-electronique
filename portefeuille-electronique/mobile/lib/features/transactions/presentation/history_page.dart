@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_button.dart';
+import '../../../core/widgets/page_back_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../../core/widgets/status_chip.dart';
 import '../domain/history_utils.dart';
@@ -26,7 +27,10 @@ class HistoryPage extends ConsumerWidget {
     final query = ref.watch(historySearchProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Historique')),
+      appBar: AppBar(
+        leading: const PageBackButton(fallbackLocation: '/home'),
+        title: const Text('Historique'),
+      ),
       body: Column(
         children: <Widget>[
           const _Header(),

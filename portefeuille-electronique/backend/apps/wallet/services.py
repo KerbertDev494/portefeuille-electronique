@@ -1,6 +1,6 @@
 import secrets
 from datetime import timedelta
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
@@ -19,15 +19,34 @@ from .models import Transaction, Wallet
 
 NETWORKS = {"orange_money": "Orange Money", "mtn_momo": "MTN Mobile Money", "card": "Carte bancaire"}
 INTERNAL = "Portefeuille (interne)"
-FEE_PARAM = {"transfer": "fee_transfer", "withdrawal": "fee_withdrawal", "recharge": "fee_recharge"}
+FEE_PARAM = {
+    "transfer": "fee_transfer_per_thousand",
+    "withdrawal": "fee_withdrawal_per_thousand",
+    "recharge": "fee_recharge",
+}
+FEE_DISCOUNT = Decimal("0.02")
+FEE_RATE_BASE = Decimal("1000")
 
 
 def fmt(amount):
     return f"{int(amount):,}".replace(",", " ") + " FCFA"
 
 
-def fee_for(tx_type):
-    return Decimal(get_param(FEE_PARAM[tx_type]))
+def fee_for(tx_type, amount=None):
+    rate = Decimal(get_param(FEE_PARAM[tx_type]))
+    if tx_type == "recharge":
+        return rate
+    if amount is None:
+        raise ValueError("An amount is required to calculate transaction fees.")
+    if rate == 0:
+        return Decimal(0)
+    fee = (
+        Decimal(amount)
+        * rate
+        * (Decimal(1) - FEE_DISCOUNT)
+        / FEE_RATE_BASE
+    ).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+    return max(fee, Decimal(1))
 
 
 def check_amount(amount):
@@ -55,7 +74,7 @@ def _check_daily(user, amount):
 
 def quote(tx_type, amount):
     amount = check_amount(amount)
-    fee = fee_for(tx_type)
+    fee = fee_for(tx_type, amount)
     total = amount if tx_type == "recharge" else amount + fee
     return {"amount": amount, "fee": fee, "total": total}
 
@@ -104,7 +123,7 @@ def _check_max_balance(wallet, credit):
 
 def recharge(user, amount, method, pin, key, request=None):
     def build(amount):
-        fee = fee_for("recharge")
+        fee = fee_for("recharge", amount)
         if amount <= fee:
             raise ApiError("invalid_amount", "Le montant doit dépasser les frais.")
         w = _lock_wallets(Wallet.objects.get(user=user))
@@ -136,7 +155,7 @@ def transfer(user, recipient_identifier, amount, pin, key, request=None):
         locked = _lock_wallets(Wallet.objects.get(user=user), Wallet.objects.get(user=recipient))
         s = next(w for w in locked.values() if w.user_id == user.pk)
         r = next(w for w in locked.values() if w.user_id == recipient.pk)
-        fee = fee_for("transfer")
+        fee = fee_for("transfer", amount)
         if s.balance < amount + fee:  # RG4
             raise ApiError("insufficient_funds", "Solde insuffisant pour ce transfert (frais inclus).")
         _check_daily(user, amount)
@@ -161,7 +180,7 @@ def withdraw(user, amount, method, phone, pin, key, request=None):
 
     def build(amount):
         w = next(iter(_lock_wallets(Wallet.objects.get(user=user)).values()))
-        fee = fee_for("withdrawal")
+        fee = fee_for("withdrawal", amount)
         if amount > w.balance - fee:  # RG4 : montant + frais <= solde
             raise ApiError("insufficient_funds", "Solde insuffisant pour ce retrait (frais inclus).")
         _check_daily(user, amount)

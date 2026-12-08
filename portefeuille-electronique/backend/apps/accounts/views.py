@@ -128,6 +128,9 @@ class LimitsView(APIView):
             "per_day": get_param("max_per_day"),
             "used_today": int(wallet_services.daily_used(request.user)),
             "max_balance": get_param("max_balance"),
-            "fees": {"transfer": get_param("fee_transfer"), "withdrawal": get_param("fee_withdrawal"),
-                     "recharge": get_param("fee_recharge")},
+            "fees": {
+                "transfer": get_param("fee_transfer_per_thousand"),
+                "withdrawal": get_param("fee_withdrawal_per_thousand"),
+                "recharge": get_param("fee_recharge"),
+            },
         })

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/app_card.dart';
+import '../../../core/widgets/page_back_button.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/admin_models.dart';
 import 'admin_providers.dart';
@@ -18,7 +19,10 @@ class AdminDashboardPage extends ConsumerWidget {
     final stats = ref.watch(adminStatsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Administration')),
+      appBar: AppBar(
+        leading: const PageBackButton(fallbackLocation: '/home'),
+        title: const Text('Administration'),
+      ),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () async {

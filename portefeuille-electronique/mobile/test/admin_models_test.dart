@@ -40,11 +40,11 @@ void main() {
     expect(AdminUserStatus.label(user.status), 'Bloqué');
 
     final setting = AdminSetting.fromJson(<String, dynamic>{
-      'name': 'fee_transfer',
-      'value': 250,
-      'description': 'Frais de transfert (FCFA)',
+      'name': 'fee_transfer_per_thousand',
+      'value': 3,
+      'description': 'Tarif de transfert par 1 000 FCFA',
     });
-    expect(setting.value, 250);
+    expect(setting.value, 3);
     expect(auditActionLabel('withdrawal_rejected'), 'Retrait rejeté');
     expect(auditActionLabel('inconnue'), 'inconnue');
   });
